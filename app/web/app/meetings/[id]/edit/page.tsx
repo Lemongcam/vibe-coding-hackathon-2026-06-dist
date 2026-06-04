@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { fetchMeeting, updateMeeting } from '@/lib/api'
-import { format, parseISO } from 'date-fns'
+import { fetchMeeting, updateMeeting, formatDate } from '@/lib/api'
 
 export default function EditMeetingPage() {
   const router = useRouter()
@@ -21,8 +20,8 @@ export default function EditMeetingPage() {
     fetchMeeting(id).then((m) => {
       setTitle(m.title)
       setBody(m.body)
-      // #1 fix: parse in local timezone
-      setMeetingDate(format(parseISO(m.meetingDate), 'yyyy-MM-dd'))
+      // #1 fix: show the JST calendar date in the editor (matches the list view)
+      setMeetingDate(formatDate(m.meetingDate))
       setTagsInput(m.tags.join(', '))
       setLoaded(true)
     })

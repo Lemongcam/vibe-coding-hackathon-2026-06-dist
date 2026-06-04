@@ -1,24 +1,32 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { fetchMeetings, formatDate } from '@/lib/api'
 import type { Meeting } from '@/lib/types'
 
-export default function HomePage() {
+function MeetingsList() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const [meetings, setMeetings] = useState<Meeting[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
-  const [activeTag, setActiveTag] = useState('')
+  // #3 / #4: initialize from the URL so a shared/reloaded link keeps its filter
+  const [search, setSearch] = useState(searchParams.get('q') ?? '')
+  const [activeTag, setActiveTag] = useState(searchParams.get('tag') ?? '')
 
   useEffect(() => {
-    const params: { q?: string; tag?: string } = {}
-    if (search.trim()) params.q = search.trim()
-    if (activeTag) params.tag = activeTag
-    fetchMeetings(params)
+    // mirror state → URL so the filtered view is shareable and survives reload
+    const sp = new URLSearchParams()
+    if (search.trim()) sp.set('q', search.trim())
+    if (activeTag) sp.set('tag', activeTag)
+    const qs = sp.toString()
+    router.replace(qs ? `/?${qs}` : '/', { scroll: false })
+
+    fetchMeetings({ q: search.trim() || undefined, tag: activeTag || undefined })
       .then(setMeetings)
       .catch((e) => setError(e.message))
-  }, [search, activeTag])
+  }, [search, activeTag, router])
 
   // collect all unique tags from loaded meetings for the filter bar
   const allTags = Array.from(
@@ -73,8 +81,8 @@ export default function HomePage() {
               href={`/meetings/${m.id}`}
               className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 gap-4"
             >
-              {/* #6: truncate long titles */}
-              <span className="font-medium truncate min-w-0">{m.title}</span>
+              {/* #6: truncate long titles; title attr exposes the full string on hover */}
+              <span className="font-medium truncate min-w-0" title={m.title}>{m.title}</span>
               <div className="flex items-center gap-2 shrink-0">
                 {m.tags.map((tag) => (
                   <span key={tag} className="text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">
@@ -88,5 +96,13 @@ export default function HomePage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <MeetingsList />
+    </Suspense>
   )
 }

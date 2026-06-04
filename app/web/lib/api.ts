@@ -1,4 +1,3 @@
-import { format, parseISO } from 'date-fns'
 import type { Meeting } from './types'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
@@ -53,7 +52,14 @@ export async function deleteMeeting(id: string): Promise<void> {
   if (!res.ok) throw new Error('Failed to delete meeting')
 }
 
-// #1 fix: parse ISO in local timezone so dates display correctly in all timezones
+// #1 fix: always render the Asia/Tokyo (JST) calendar date, independent of the
+// browser's timezone, so meetings created in the JST morning never show the
+// previous day. en-CA gives YYYY-MM-DD output.
 export function formatDate(isoString: string): string {
-  return format(parseISO(isoString), 'yyyy-MM-dd')
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(isoString))
 }

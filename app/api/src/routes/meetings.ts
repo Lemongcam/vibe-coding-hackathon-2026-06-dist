@@ -3,6 +3,12 @@ import { prisma } from '../lib/db'
 
 const router = Router()
 
+// #3: trim, drop empties, and de-duplicate so the same tag is never stored twice
+function normalizeTags(tags: unknown): string[] {
+  if (!Array.isArray(tags)) return []
+  return [...new Set(tags.map((t: string) => t.trim()).filter(Boolean))]
+}
+
 router.get('/', async (req, res) => {
   const { q, tag } = req.query as { q?: string; tag?: string }
 
@@ -50,7 +56,7 @@ router.post('/', async (req, res) => {
       title: title.trim(),
       body: body ?? '',
       meetingDate: new Date(meetingDate),
-      tags: Array.isArray(tags) ? tags.map((t: string) => t.trim()).filter(Boolean) : [],
+      tags: normalizeTags(tags),
     },
   })
   res.status(201).json(meeting)
@@ -72,9 +78,7 @@ router.put('/:id', async (req, res) => {
       ...(title !== undefined && { title: title.trim() }),
       ...(body !== undefined && { body }),
       ...(meetingDate !== undefined && { meetingDate: new Date(meetingDate) }),
-      ...(tags !== undefined && {
-        tags: Array.isArray(tags) ? tags.map((t: string) => t.trim()).filter(Boolean) : [],
-      }),
+      ...(tags !== undefined && { tags: normalizeTags(tags) }),
     },
   })
   res.json(meeting)
